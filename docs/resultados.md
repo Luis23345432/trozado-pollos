@@ -17,6 +17,8 @@ Todas las cifras salen del **conjunto de prueba**: 337 imágenes con 779 piezas 
 | ¿Cuál reconoce peor? | `encuentro` y `pierna_entera`: deja de ver o confunde 1 de cada 8 |
 | mAP50 / mAP50-95 (métricas estándar de detección) | **0.940 / 0.689** |
 
+Estos números se miden contra las **etiquetas originales** del dataset público, que tienen errores. Con las etiquetas de prueba **corregidas a mano**, el mismo modelo sale mejor: 86% de imágenes exactas y apenas +0.6% de conteo de más. El detalle está en la [sección 8](#8-con-las-etiquetas-corregidas-a-mano).
+
 ---
 
 ## 1. Cómo aprendió
@@ -116,6 +118,49 @@ Para saber cuántos de estos errores son reales, las imágenes se pueden revisar
 
 Seis aciertos, con al menos uno de cada clase, y dos errores. La proporción de errores es parecida a la real, cerca de 1 de cada 5. En el ejemplo de abajo a la derecha hay tres alas superpuestas y el modelo cuenta dos: es el tipo de caso que más se va a repetir en la faja cuando las piezas se amontonan.
 
+## 8. Con las etiquetas corregidas a mano
+
+Todo lo anterior compara al modelo con las etiquetas del dataset público. Esas etiquetas tienen errores, así que las 337 imágenes de prueba se revisaron a mano con el [revisor de etiquetas](revisor.md):
+
+- **9 imágenes con piezas reales sin anotar:** se agregaron las 12 piezas que faltaban. Por ejemplo, medias pechugas junto a piernas enteras, o un quinto encuentro en un plato.
+- **12 imágenes sin cambios:** ahí la etiqueta estaba bien y el que se equivocaba era el modelo.
+- **3 imágenes quitadas:** son un dibujo de piernas, no una foto.
+- **28 imágenes quitadas:** solo tenían `incik`, una pieza que no entra en las 5 clases.
+
+Con las **mismas predicciones del modelo v1**, sin reentrenar nada, medidas contra las etiquetas corregidas:
+
+![Antes y después de corregir las etiquetas](img/10_etiquetas_corregidas.png)
+
+| | Etiquetas originales | Etiquetas corregidas |
+|---|---|---|
+| Imágenes de prueba | 337 | 306 |
+| Piezas reales | 779 | 785 |
+| Imágenes con conteo exacto | 82% | **86%** |
+| Error medio por imagen | 0.24 piezas | **0.16 piezas** |
+| Total contado vs. real | 817 vs. 779 (+4.9%) | **790 vs. 785 (+0.6%)** |
+| Detecciones sin pieza real debajo | 88 | **49** |
+| mAP50 / mAP50-95 | 0.940 / 0.689 | **0.961 / 0.700** |
+
+| Clase | Reales | Contadas | Precisión antes → después |
+|---|---|---|---|
+| `pierna` | 334 | 347 (+13) | 88% → **93%** |
+| `encuentro` | 67 | 69 (+2) | 81% → **86%** |
+| `media_pechuga` | 69 | 69 (0) | 91% → **100%** |
+| `ala` | 131 | 123 (−8) | 98% → 98% |
+| `pierna_entera` | 184 | 182 (−2) | 85% → **89%** |
+
+**Cómo se lee:**
+- **Casi todo el "conteo de más" era culpa de las etiquetas.** El modelo ya contaba esas piezas bien; la evaluación lo marcaba como error porque nadie las había anotado.
+- Lo que queda son errores reales del modelo: `pierna` todavía cuenta 13 de más y `ala` deja 8 sin ver. Esos son los puntos a mejorar.
+- El umbral sigue siendo 0.15. Se eligió en validación, cuyas etiquetas todavía no se revisaron.
+- Solo se corrigió el conjunto de **prueba**. Entrenamiento y validación tienen el mismo tipo de errores, y corregirlos debería mejorar el próximo modelo.
+
+El cálculo está en [`resultados/v1/evaluacion_revisada.json`](../resultados/v1/evaluacion_revisada.json):
+
+```bash
+python scripts/evaluar_modelo.py resultados/v1/best.pt data/trozado_pollo_piezas resultados/v1 --revision data/revision
+```
+
 ---
 
 ## De dónde salen estos números
@@ -123,6 +168,8 @@ Seis aciertos, con al menos uno de cada clase, y dos errores. La proporción de 
 | Archivo | Qué es |
 |---|---|
 | [`resultados/v1/evaluacion.json`](../resultados/v1/evaluacion.json) | Todas las métricas de este documento, el barrido de umbrales y las detecciones en cada imagen de prueba. Lo genera `scripts/evaluar_modelo.py`. |
+| [`resultados/v1/evaluacion_revisada.json`](../resultados/v1/evaluacion_revisada.json) | Lo mismo, pero medido con las etiquetas corregidas a mano (sección 8). |
+| [`data/revision/`](../data/revision) | Las correcciones hechas con el revisor: etiquetas corregidas y lista de imágenes excluidas con su motivo. |
 | [`resultados/v1/entrenamiento/`](../resultados/v1/entrenamiento) | Lo que deja Ultralytics al entrenar: métricas por época (`results.csv`), sus gráficas, la configuración (`args.yaml`) y la matriz de confusión en validación. |
 | [`resultados/v1/prueba/`](../resultados/v1/prueba) | Evaluación estándar de Ultralytics en prueba: matriz de confusión, curva precisión-exhaustividad y un lote de imágenes con etiquetas reales y predicciones. |
 | `docs/img/` | Las gráficas y figuras de este documento. Las dibuja `scripts/graficas_resultados.py` a partir de `evaluacion.json`. |

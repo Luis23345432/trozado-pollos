@@ -1,7 +1,7 @@
 """Unifica datasets públicos de Roboflow en un dataset YOLO de 5 clases de trozado.
 
 Uso:
-    python preparar_dataset.py <carpeta_descargas_roboflow> <carpeta_salida>
+    python preparar_dataset.py <carpeta_descargas_roboflow> <carpeta_salida> [--revision data/revision]
 
 Fuentes (exportadas en formato YOLOv8, licencia CC BY 4.0):
     dilo/chicken-parts v1        (prioridad 1)
@@ -15,12 +15,20 @@ Pasos:
     3. Quita duplicados entre fuentes con hash perceptual: si la misma foto está
        en las dos, queda la de la fuente con mayor prioridad.
     4. Divide por grupos 80/10/10 y escribe data.yaml y un resumen.
+    5. Quita las imágenes que solo tenían piezas de clases descartadas (p. ej. `incik`).
+    6. Con --revision, aplica las correcciones hechas a mano con el revisor de etiquetas
+       (revisor/servidor.py): reemplaza las etiquetas corregidas y quita las imágenes excluidas.
+       Las imágenes se reconocen por su huella MD5, así que funciona aunque cambien los nombres.
+
+Los pasos 5 y 6 se aplican después de dividir: la división y los nombres de los archivos
+no cambian, solo desaparecen las imágenes quitadas.
 """
+import argparse
+import hashlib
 import json
 import random
 import re
 import shutil
-import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -80,7 +88,7 @@ def leer_fuente(base: Path, f: dict, prioridad: int):
             if img.suffix.lower() not in EXT:
                 continue
             lbl = ruta / split / "labels" / (img.stem + ".txt")
-            cajas = []
+            cajas, descartadas = [], 0
             for linea in (lbl.read_text().splitlines() if lbl.exists() else []):
                 p = linea.split()
                 if len(p) < 5:
@@ -91,13 +99,14 @@ def leer_fuente(base: Path, f: dict, prioridad: int):
                     continue
                 destino = f["mapa"][origen]
                 if destino is None:
+                    descartadas += 1
                     continue
                 v = list(map(float, p[1:]))
                 caja = v if len(v) == 4 else poli_a_caja(v)
                 if caja[2] > 0.002 and caja[3] > 0.002:
                     cajas.append((CLASES.index(destino), *caja))
             tallo = tallo_original(img.name)
-            registros.append(dict(img=img, cajas=cajas, fuente=f["nombre"], prioridad=prioridad,
+            registros.append(dict(img=img, cajas=cajas, descartadas=descartadas, fuente=f["nombre"], prioridad=prioridad,
                                   grupo=f"{f['nombre']}/{clave_grupo(tallo)}"))
     return registros, sin_mapa
 
@@ -142,7 +151,22 @@ def dividir_estratificado(registros):
     return asignacion
 
 
-def main(base: Path, salida: Path):
+def leer_revision(carpeta: Path):
+    """Devuelve {md5: None (excluida) o lista de cajas corregidas} a partir de la carpeta del revisor."""
+    if carpeta is None:
+        return {}
+    cambios = {}
+    for nombre, info in json.loads((carpeta / "revision.json").read_text()).items():
+        if info.get("estado") == "excluida":
+            cambios[info["md5"]] = None
+        elif info.get("estado") == "revisada":
+            lbl = carpeta / "labels" / "test" / (Path(nombre).stem + ".txt")
+            cambios[info["md5"]] = [(int(l.split()[0]), *map(float, l.split()[1:5]))
+                                    for l in lbl.read_text().splitlines() if l.strip()]
+    return cambios
+
+
+def main(base: Path, salida: Path, revision: Path = None):
     registros = []
     for i, f in enumerate(FUENTES):
         r, sin_mapa = leer_fuente(base, f, i)
@@ -173,10 +197,23 @@ def main(base: Path, salida: Path):
         (salida / "images" / s).mkdir(parents=True)
         (salida / "labels" / s).mkdir(parents=True)
 
+    cambios = leer_revision(revision)
+    quitadas = Counter()
     conteo = defaultdict(Counter)
     for k, r in enumerate(quedan):
         s = asignacion[r["grupo"]]
-        nombre = f"{r['fuente']}_{k:05d}"
+        nombre = f"{r['fuente']}_{k:05d}"     # el nombre se fija antes de quitar nada: no cambia
+        if not r["cajas"] and r["descartadas"]:
+            quitadas["solo clases descartadas"] += 1
+            continue
+        if cambios:
+            md5 = hashlib.md5(r["img"].read_bytes()).hexdigest()
+            if md5 in cambios:
+                if cambios[md5] is None:
+                    quitadas["excluidas en la revisión"] += 1
+                    continue
+                r["cajas"] = cambios[md5]
+                conteo[s]["_corregidas_en_revision"] += 1
         shutil.copy(r["img"], salida / "images" / s / (nombre + r["img"].suffix.lower()))
         (salida / "labels" / s / (nombre + ".txt")).write_text(
             "".join(f"{c} {x:.6f} {y:.6f} {w:.6f} {h:.6f}\n" for c, x, y, w, h in r["cajas"]))
@@ -190,6 +227,8 @@ def main(base: Path, salida: Path):
                    open(salida / "data.yaml", "w"), sort_keys=False, allow_unicode=True)
     resumen = {s: dict(conteo[s]) for s in ("train", "val", "test")}
     resumen["grupos"] = n
+    resumen["quitadas"] = dict(quitadas)
+    print(f"Imágenes quitadas: {dict(quitadas) or 0}")
     json.dump(resumen, open(salida / "resumen.json", "w"), indent=1, ensure_ascii=False)
 
     claves = ["_imagenes"] + CLASES + sorted({k for s in conteo.values() for k in s if k.startswith("_fuente")})
@@ -199,4 +238,9 @@ def main(base: Path, salida: Path):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), Path(sys.argv[2]))
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("descargas", type=Path, help="carpeta con las descargas de Roboflow")
+    ap.add_argument("salida", type=Path, help="carpeta del dataset a generar")
+    ap.add_argument("--revision", type=Path, help="carpeta del revisor de etiquetas (data/revision)")
+    a = ap.parse_args()
+    main(a.descargas, a.salida, a.revision)

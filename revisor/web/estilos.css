@@ -260,3 +260,6 @@ textarea:focus { border-color: var(--acento); box-shadow: 0 0 0 3px var(--acento
 .modal-caja .boton-primario { width: 100%; }
 .conteo th:not(:first-child), .conteo td:not(:first-child) { width: 54px; }
 .clase { padding: 6px 10px; }
+.acciones-secundarias { display: flex; justify-content: space-between; }
+.punto.excluida { background: #bdbdbd; border-color: #bdbdbd; position: relative; }
+.punto.excluida::after { content: ""; position: absolute; left: 1.5px; top: 3.25px; width: 4px; height: 1.5px; background: #fff; }

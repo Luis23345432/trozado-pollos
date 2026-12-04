@@ -157,7 +157,7 @@ Estos dos scripts corren en tu computadora, en CPU, sin GPU:
 # 3 a 5 minutos: predice val y test, elige el umbral y mide el conteo
 python scripts/evaluar_modelo.py resultados/v2/best.pt data/trozado_pollo_piezas resultados/v2
 
-# Segundos: dibuja las 9 figuras de resultados.md
+# Segundos: dibuja las gráficas y figuras de resultados.md
 python scripts/graficas_resultados.py resultados/v2 data/trozado_pollo_piezas docs/img
 ```
 

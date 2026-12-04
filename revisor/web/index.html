@@ -89,7 +89,10 @@
 
       <div class="acciones">
         <button class="boton-primario" id="btn-guardar">Guardar y siguiente <kbd>Enter</kbd></button>
-        <button class="boton-enlace" id="btn-restaurar" title="Borra tu corrección de esta imagen">Restaurar anotación original</button>
+        <div class="acciones-secundarias">
+          <button class="boton-enlace" id="btn-excluir" title="Quitar la imagen del dataset y de la evaluación. Usa la nota como motivo.">Excluir imagen</button>
+          <button class="boton-enlace" id="btn-restaurar" title="Borra tu corrección o exclusión de esta imagen">Restaurar original</button>
+        </div>
       </div>
       <div class="estado-guardado sutil" id="estado-guardado"></div>
     </aside>
@@ -108,6 +111,7 @@
         <dt><kbd>M</kbd> / <kbd>O</kbd></dt><dd>Mostrar u ocultar detecciones del modelo / anotación original</dd>
         <dt><kbd>⌘Z</kbd> <kbd>Ctrl Z</kbd></dt><dd>Deshacer</dd>
         <dt><kbd>Enter</kbd></dt><dd>Guardar y pasar a la siguiente imagen</dd>
+        <dt><kbd>X</kbd></dt><dd>Excluir la imagen del dataset (dibujos, piezas fuera de las 5 clases…). Usa la nota como motivo.</dd>
         <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Imagen anterior / siguiente</dd>
         <dt><kbd>Esc</kbd></dt><dd>Quitar la selección o cerrar esta ventana</dd>
       </dl>

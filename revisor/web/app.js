@@ -87,7 +87,7 @@ function aplicarFiltro(filtro, inicial = false) {
     st.idx = i;
     if (st.d?.imagen !== actual) cargar(i, true); else pintarLista();
   }
-  else if (st.vista.length) cargar(inicial ? Math.max(0, st.vista.findIndex((f) => !f.revisada)) : 0, true);
+  else if (st.vista.length) cargar(inicial ? Math.max(0, st.vista.findIndex((f) => !f.estado)) : 0, true);
 }
 
 async function cargar(i, forzar = false) {
@@ -101,7 +101,8 @@ async function cargar(i, forzar = false) {
   st.sel = null;
   $("nota").value = st.d.nota || "";
   marcarSucio(false);
-  if (st.d.revisada) $("estado-guardado").textContent = "Revisada ✓";
+  if (st.d.estado === "revisada") $("estado-guardado").textContent = "Revisada ✓";
+  if (st.d.estado === "excluida") $("estado-guardado").textContent = "Excluida del dataset";
   st.img = await new Promise((ok, mal) => {
     const im = new Image();
     im.onload = () => ok(im);
@@ -128,7 +129,7 @@ async function guardar() {
     guardando = false;
   }
   const fila = st.lista.find((f) => f.imagen === st.d.imagen);
-  fila.revisada = true;
+  fila.estado = "revisada";
   fila.revisadas_piezas = res.piezas;
   marcarSucio(false);
   pintarLista();
@@ -136,16 +137,29 @@ async function guardar() {
   else $("estado-guardado").textContent = "Guardada ✓ · fin de la lista";
 }
 
+async function excluir() {
+  if (!st.d) return;
+  let motivo = $("nota").value.trim();
+  if (!motivo) motivo = prompt("¿Por qué se excluye esta imagen? (p. ej. «es un dibujo», «piezas fuera de nuestras clases»)", "") ?? "";
+  if (!motivo.trim()) return;
+  await api("/api/excluir", { imagen: st.d.imagen, motivo });
+  st.lista.find((f) => f.imagen === st.d.imagen).estado = "excluida";
+  marcarSucio(false);
+  pintarLista();
+  if (st.idx + 1 < st.vista.length) cargar(st.idx + 1, true);
+  else { st.d.estado = "excluida"; pintarTodo(); $("estado-guardado").textContent = "Excluida · fin de la lista"; }
+}
+
 async function restaurar() {
   if (!st.d) return;
-  if (!confirm("¿Volver a la anotación original del dataset? Se borra tu corrección de esta imagen.")) return;
+  if (!confirm("¿Volver a la anotación original del dataset? Se borra tu corrección o exclusión de esta imagen.")) return;
   st.d = await api("/api/restaurar", { imagen: st.d.imagen });
   st.anot = st.d.anotaciones.map((a) => a.slice());
   st.hist = [];
   st.sel = null;
   $("nota").value = "";
   const fila = st.lista.find((f) => f.imagen === st.d.imagen);
-  fila.revisada = false;
+  fila.estado = null;
   marcarSucio(false);
   pintarLista();
   pintarTodo();
@@ -162,19 +176,19 @@ function pintarLista() {
     const li = document.createElement("li");
     li.className = "item" + (i === st.idx ? " actual" : "");
     const [fuente, num] = f.imagen.replace(/\.[^.]+$/, "").split(/_(?=\d+$)/);
-    const cifras = f.revisada
-      ? `<span title="Piezas después de tu revisión">${f.revisadas_piezas} piezas</span>`
+    const cifras = f.estado === "excluida" ? `<span title="Se quita del dataset">excluida</span>`
+      : f.estado === "revisada" ? `<span title="Piezas después de tu revisión">${f.revisadas_piezas} piezas</span>`
       : `<span title="Anotadas → detectadas por el modelo">${f.anotadas} → ${f.modelo}</span>` +
         (f.sospechas ? ` · <b title="Posibles piezas sin anotar">+${f.sospechas}</b>` : "");
     li.innerHTML = `
-      <span class="punto ${f.revisada ? "revisada" : ""}"></span>
+      <span class="punto ${f.estado || ""}"></span>
       <span><div class="item-nombre">#${num}</div><div class="item-fuente">${fuente.split("-")[0]}</div></span>
       <span class="item-cifras">${cifras}</span>`;
     li.onclick = () => cargar(i);
     ol.appendChild(li);
   });
 
-  const hechas = st.vista.filter((f) => f.revisada).length;
+  const hechas = st.vista.filter((f) => f.estado).length;
   $("progreso-relleno").style.width = st.vista.length ? `${(100 * hechas) / st.vista.length}%` : "0";
   $("progreso-texto").textContent = `${hechas} de ${st.vista.length} revisadas`;
   if (st.d) {
@@ -316,6 +330,13 @@ function pintarTodo() {
   if (!st.img) return;
   ctx.clearRect(0, 0, W(), H());
   ctx.drawImage(st.img, 0, 0, W(), H());
+  if (st.d.estado === "excluida") {
+    ctx.fillStyle = "rgba(255,255,255,.72)";
+    ctx.fillRect(0, 0, W(), H());
+    etiqueta(`Excluida: ${st.d.nota || "sin motivo"}`, 10, 30, "#191919", "#fff");
+    posicionarFlotante();
+    return;
+  }
 
   // Anotación original (referencia)
   if (st.verOriginal) {
@@ -513,6 +534,7 @@ $("ver-modelo").onchange = (e) => { st.verModelo = e.target.checked; if (!st.ver
 $("ver-original").onchange = (e) => { st.verOriginal = e.target.checked; pintarTodo(); };
 $("btn-guardar").onclick = guardar;
 $("btn-restaurar").onclick = restaurar;
+$("btn-excluir").onclick = excluir;
 $("agregar-todas").onclick = agregarTodas;
 $("flotante-agregar").onclick = () => st.sel?.tipo === "det" && agregarDeteccion(st.sel.i);
 $("nota").oninput = () => marcarSucio();
@@ -546,6 +568,7 @@ document.addEventListener("keydown", (e) => {
   else if (e.key === "ArrowRight") cargar(st.idx + 1);
   else if (e.key === "ArrowLeft") cargar(st.idx - 1);
   else if (e.key.toLowerCase() === "a" && st.sel?.tipo === "det") agregarDeteccion(st.sel.i);
+  else if (e.key.toLowerCase() === "x") excluir();
   else if (e.key.toLowerCase() === "m") alternar("ver-modelo");
   else if (e.key.toLowerCase() === "o") alternar("ver-original");
   else if (e.key === "?") $("modal-ayuda").classList.remove("oculto");

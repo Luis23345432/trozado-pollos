@@ -10,7 +10,8 @@ Lee:
     <carpeta_resultados>/evaluacion.json             salida de evaluar_modelo.py
     <carpeta_resultados>/entrenamiento/results.csv   métricas por época que deja Ultralytics
     <carpeta_dataset>/resumen.json                   salida de preparar_dataset.py
-    <carpeta_dataset>/images/test/                   solo para la figura de ejemplos (opcional)
+    <carpeta_dataset>/images/test/                   solo para las figuras de ejemplos (opcional)
+    <carpeta_resultados>/evaluacion_revisada.json    si existe, compara con las etiquetas corregidas
 """
 import csv
 import json
@@ -342,6 +343,40 @@ def figura_sin_anotar(ev, carpeta_img, salida, conf_min=0.4, iou_max=0.3):
     print("OK", salida / "09_piezas_sin_anotar.jpg")
 
 
+def grafica_antes_despues(ev, ev_rev, salida):
+    """Las mismas predicciones del modelo, medidas contra las etiquetas originales y contra las corregidas."""
+    a, d = ev["conteo_test"], ev_rev["conteo_test"]
+    paneles = [
+        ("Imágenes con conteo exacto", "imagenes_con_conteo_exacto_%", lambda v: f"{v:.0f}%", "más alto es mejor"),
+        ("Error medio por imagen", "error_medio_por_imagen", lambda v: f"{v:.2f}", "piezas; más bajo es mejor"),
+        ("Contadas de más en total", "diferencia_global_%", lambda v: f"{v:+.1f}%".replace("-", "−"), "lo ideal es 0%"),
+    ]
+    fig, axs = plt.subplots(1, 3, figsize=(11, 4.4))
+    for ax, (titulo, clave, fmt, nota) in zip(axs, paneles):
+        vals = [a[clave], d[clave]]
+        ax.bar([0, 1], vals, width=0.62, color=[GRIS, AZUL])
+        tope = max(abs(v) for v in vals)
+        for x, v in zip([0, 1], vals):
+            ax.text(x, v + tope * 0.03, fmt(v), ha="center", fontsize=12, fontweight="bold" if x else "normal")
+        ax.set_xticks([0, 1], ["Etiquetas\noriginales", "Etiquetas\ncorregidas"])
+        ax.tick_params(axis="x", length=0)
+        ax.set_ylim(0, tope * 1.2)
+        ax.set_yticks([])
+        ax.spines["left"].set_visible(False)
+        ax.set_title(titulo, fontsize=12.5, pad=22)
+        ax.text(0, 1.03, nota, transform=ax.transAxes, color=TINTA_2, fontsize=10)
+    r = ev_rev.get("revision", {})
+    fig.suptitle("Mismo modelo v1, medido con las etiquetas originales y con las corregidas a mano",
+                 x=0.01, y=0.98, ha="left", fontsize=14, fontweight="bold")
+    fig.text(0.01, 0.905, f"Prueba: {a['imagenes']} imágenes originales; {d['imagenes']} después de quitar "
+             f"{r.get('excluidas', a['imagenes'] - d['imagenes'])} (dibujos y piezas fuera de las 5 clases).",
+             color=TINTA_2, fontsize=10.5)
+    fig.subplots_adjust(left=0.02, right=0.98, top=0.68, bottom=0.16, wspace=0.18)
+    fig.savefig(salida / "10_etiquetas_corregidas.png", bbox_inches="tight")
+    plt.close(fig)
+    print("OK", salida / "10_etiquetas_corregidas.png")
+
+
 def main(resultados: Path, dataset: Path, salida: Path):
     salida.mkdir(parents=True, exist_ok=True)
     ev = json.loads((resultados / "evaluacion.json").read_text())
@@ -354,6 +389,9 @@ def main(resultados: Path, dataset: Path, salida: Path):
     grafica_confusion(ev, salida)
     figura_ejemplos(ev, dataset / "images" / "test", salida)
     figura_sin_anotar(ev, dataset / "images" / "test", salida)
+    revisada = resultados / "evaluacion_revisada.json"
+    if revisada.exists():
+        grafica_antes_despues(ev, json.loads(revisada.read_text()), salida)
 
 
 if __name__ == "__main__":

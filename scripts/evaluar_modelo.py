@@ -1,10 +1,14 @@
 """Evalúa un modelo entrenado: detección por clase y precisión del conteo.
 
 Uso:
-    python scripts/evaluar_modelo.py <pesos.pt> <carpeta_dataset> <carpeta_salida>
+    python scripts/evaluar_modelo.py <pesos.pt> <carpeta_dataset> <carpeta_salida> [--revision <carpeta>]
 
-Ejemplo:
+Ejemplos:
     python scripts/evaluar_modelo.py resultados/v1/best.pt data/trozado_pollo_piezas resultados/v1
+    python scripts/evaluar_modelo.py resultados/v1/best.pt data/trozado_pollo_piezas resultados/v1 --revision data/revision
+
+Con --revision usa las etiquetas corregidas a mano con el revisor (revisor/servidor.py) y deja fuera
+las imágenes excluidas. El resultado se guarda en evaluacion_revisada.json en vez de evaluacion.json.
 
 Corre en CPU (tarda unos minutos) y escribe <carpeta_salida>/evaluacion.json con:
     deteccion_test   mAP50 y mAP50-95 por clase, y precisión y exhaustividad por clase
@@ -17,8 +21,10 @@ Corre en CPU (tarda unos minutos) y escribe <carpeta_salida>/evaluacion.json con
 
 graficas_resultados.py lee ese archivo para dibujar las gráficas del README.
 """
+import argparse
 import json
-import sys
+import os
+import shutil
 import tempfile
 from collections import Counter
 from pathlib import Path
@@ -130,7 +136,46 @@ def matriz_confusion(datos, conf):
     return m
 
 
-def main(pesos: str, raiz: Path, salida: Path):
+def vista_revisada(raiz: Path, revision: Path, destino: Path):
+    """Arma en <destino> una copia del dataset con las correcciones aplicadas.
+
+    revision.json dice, por imagen de prueba, si fue "revisada" (sus etiquetas están en
+    <revision>/labels/test/) o "excluida" (no entra a la evaluación).
+    """
+    estado = json.loads((revision / "revision.json").read_text())
+    cuenta = {"corregidas": 0, "excluidas": 0}
+    for split in ("train", "val", "test"):
+        (destino / "labels" / split).mkdir(parents=True)
+        (destino / "images" / split).mkdir(parents=True)
+        for img in (raiz / "images" / split).iterdir():
+            info = estado.get(img.name, {}) if split == "test" else {}
+            if info.get("estado") == "excluida":
+                cuenta["excluidas"] += 1
+                continue
+            corregida = revision / "labels" / split / (img.stem + ".txt")
+            origen = corregida if info.get("estado") == "revisada" and corregida.exists() else \
+                raiz / "labels" / split / (img.stem + ".txt")
+            cuenta["corregidas"] += origen == corregida
+            # Prueba y validación se copian (así Ultralytics no sigue el enlace hasta las etiquetas
+            # originales); entrenamiento no se evalúa y basta con un enlace.
+            if split == "train":
+                os.symlink(img.resolve(), destino / "images" / split / img.name)
+            else:
+                shutil.copy(img, destino / "images" / split / img.name)
+            if origen.exists():
+                (destino / "labels" / split / origen.name).write_text(origen.read_text())
+    cfg = yaml.safe_load(open(raiz / "data.yaml"))
+    yaml.safe_dump(cfg, open(destino / "data.yaml", "w"))
+    return cuenta
+
+
+def main(pesos: str, raiz: Path, salida: Path, revision: Path = None):
+    if revision:
+        tmp_rev = tempfile.TemporaryDirectory()
+        cuenta = vista_revisada(raiz, revision, Path(tmp_rev.name))
+        print(f"Revisión aplicada: {cuenta['corregidas']} imágenes con etiquetas corregidas, "
+              f"{cuenta['excluidas']} excluidas")
+        raiz = Path(tmp_rev.name)
     model = YOLO(pesos)
 
     # 1. mAP en prueba, con la evaluación estándar de Ultralytics.
@@ -192,8 +237,11 @@ def main(pesos: str, raiz: Path, salida: Path):
         "barrido_val": barrido,
         "imagenes_test": imagenes,
     }
+    if revision:
+        resultado["revision"] = {"carpeta": str(revision), **cuenta}
     salida.mkdir(parents=True, exist_ok=True)
-    (salida / "evaluacion.json").write_text(json.dumps(resultado, indent=1, ensure_ascii=False))
+    archivo = salida / ("evaluacion_revisada.json" if revision else "evaluacion.json")
+    archivo.write_text(json.dumps(resultado, indent=1, ensure_ascii=False))
 
     print(f"\nUmbral elegido en validación: {umbral}")
     print(f"Prueba: mAP50 {deteccion['mAP50']}  mAP50-95 {deteccion['mAP50-95']}")
@@ -201,10 +249,14 @@ def main(pesos: str, raiz: Path, salida: Path):
           f"error medio {conteo['error_medio_por_imagen']} piezas por imagen, "
           f"{conteo['piezas_contadas']} contadas vs {conteo['piezas_reales']} reales "
           f"({conteo['diferencia_global_%']:+}%)")
-    print(f"Guardado en {salida / 'evaluacion.json'}")
+    print(f"Guardado en {archivo}")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4:
-        sys.exit(__doc__)
-    main(sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3]))
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("pesos")
+    ap.add_argument("dataset", type=Path)
+    ap.add_argument("salida", type=Path)
+    ap.add_argument("--revision", type=Path, help="carpeta del revisor (data/revision)")
+    a = ap.parse_args()
+    main(a.pesos, a.dataset, a.salida, a.revision)

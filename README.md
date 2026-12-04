@@ -16,21 +16,22 @@ Detector de objetos (YOLO) que **cuenta piezas de pollo crudo** en una imagen o 
 
 ## Resultados del modelo v1
 
-Medidos en 337 imágenes de prueba con 779 piezas, que el modelo nunca vio:
+Medidos en imágenes de prueba que el modelo nunca vio. La segunda columna usa las etiquetas **corregidas a mano** con el [revisor](docs/revisor.md): se agregaron piezas que el dataset no había anotado y se quitaron dibujos e imágenes con piezas fuera de las 5 clases.
 
-| | |
-|---|---|
-| Imágenes con el **total exacto** | **82%** |
-| Error medio por imagen | **0.24 piezas** |
-| Total contado vs. real | **817 vs. 779 (+4.9%)** |
-| mAP50 / mAP50-95 | 0.940 / 0.689 |
+| | Etiquetas originales<br>(337 imágenes) | Etiquetas corregidas<br>(306 imágenes) |
+|---|---|---|
+| Imágenes con el **total exacto** | 82% | **86%** |
+| Error medio por imagen | 0.24 piezas | **0.16 piezas** |
+| Total contado vs. real | 817 vs. 779 (+4.9%) | **790 vs. 785 (+0.6%)** |
+| mAP50 / mAP50-95 | 0.940 / 0.689 | **0.961 / 0.700** |
 
 <p>
   <img src="docs/img/05_error_por_imagen.png" width="49%" alt="Error de conteo por imagen">
   <img src="docs/img/04_conteo_por_clase.png" width="49%" alt="Conteo real vs. modelo por clase">
 </p>
 
-- Cuando se equivoca, casi siempre es por **una pieza**. Tiende a contar de más, sobre todo `pierna`.
+- Cuando se equivoca, casi siempre es por **una pieza**.
+- **Casi todo el "conteo de más" era culpa de las etiquetas, no del modelo:** con las etiquetas corregidas baja de +4.9% a +0.6%.
 - Entre clases casi no confunde: el error está en ver piezas de más o dejar alguna sin ver.
 - `media_pechuga` y `ala` son las más fáciles. `encuentro` es la más difícil: tiene pocos ejemplos y casi todos son de fotos de stock.
 
@@ -125,7 +126,7 @@ Después de unificar las clases y quitar 627 duplicados quedan **3,498 imágenes
 
 - **Ninguna imagen es de la planta.** Las fotos públicas son de mesas, tablas y bandejas, con buena luz y pocas piezas. En la faja habrá piezas amontonadas, manos de operarios y otra iluminación.
 - **`encuentro` es la clase más débil:** sus ejemplos son muslos deshuesados de fotos de stock.
-- **Las etiquetas públicas tienen errores:** piezas sin anotar y cajas poco precisas. Parte del "conteo de más" es en realidad el modelo encontrando piezas que nadie anotó ([ver ejemplos](docs/revisor.md#por-qué-hace-falta)). Para corregirlas a mano está el **[revisor de etiquetas](docs/revisor.md)**: `python revisor/servidor.py`.
+- **Las etiquetas públicas tienen errores:** piezas sin anotar, cajas poco precisas e incluso dibujos ([ver ejemplos](docs/revisor.md#por-qué-hace-falta)). Las del conjunto de prueba ya se revisaron a mano con el **[revisor de etiquetas](docs/revisor.md)** (`python revisor/servidor.py`). Las de entrenamiento y validación siguen sin revisar.
 - **El conteo en video aún no se probó** porque no hay video de la faja.
 - **El modelo detecta cajas, no contornos.** Para clasificar por tamaño o estimar peso hará falta segmentación.
 

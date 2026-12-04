@@ -40,9 +40,10 @@ Opciones: `--puerto 8800`, `--evaluacion resultados/v2/evaluacion.json` para rev
 3. **Si falta una pieza y el modelo no la vio:** elige la clase con `1`–`5` y **arrastra** sobre la imagen para dibujar el recuadro.
 4. **Si un recuadro está mal:** haz clic en él. Arrástralo para moverlo, tira de una esquina para cambiar su tamaño, pulsa `1`–`5` para cambiarle la clase o `Supr` para borrarlo.
 5. **Si la detección del modelo es un error,** no hagas nada: al guardar se ignora.
-6. Pulsa **Enter** (Guardar y siguiente).
+6. **Si la imagen no sirve,** por ejemplo un dibujo o solo piezas que no son de nuestras 5 clases, escribe el motivo en la nota y pulsa **Excluir imagen** (o `X`). Sale del dataset y de la evaluación.
+7. Pulsa **Enter** (Guardar y siguiente).
 
-Si te equivocas, `⌘Z` o `Ctrl+Z` deshace. **Restaurar anotación original** borra tu corrección de esa imagen.
+Si te equivocas, `⌘Z` o `Ctrl+Z` deshace. **Restaurar original** borra tu corrección o exclusión de esa imagen.
 
 | Tecla | Acción |
 |---|---|
@@ -54,6 +55,7 @@ Si te equivocas, `⌘Z` o `Ctrl+Z` deshace. **Restaurar anotación original** bo
 | `M` / `O` | Mostrar u ocultar las detecciones del modelo / la anotación original |
 | `⌘Z` / `Ctrl+Z` | Deshacer |
 | `Enter` | Guardar y pasar a la siguiente |
+| `X` | Excluir la imagen (usa la nota como motivo) |
 | `←` / `→` | Imagen anterior / siguiente |
 | `?` | Ver los atajos |
 
@@ -66,10 +68,20 @@ El dataset original **no se modifica**. Las correcciones van aparte:
 ```
 data/revision/
 ├── labels/test/<imagen>.txt   Anotaciones corregidas, en formato YOLO (igual que el dataset)
-└── revision.json              Por imagen: estado, piezas por clase, piezas originales, nota, fecha y huella MD5 de la imagen
+└── revision.json              Por imagen: "revisada" (piezas por clase, nota) o "excluida" (motivo), con fecha y huella MD5
 ```
 
-`revision.json` guarda la huella MD5 de cada imagen. Si el dataset se regenera y los nombres cambian, las correcciones se pueden volver a asociar a su imagen.
+Las correcciones se usan en dos lugares:
+
+```bash
+# Medir el modelo contra las etiquetas corregidas → resultados/v1/evaluacion_revisada.json
+python scripts/evaluar_modelo.py resultados/v1/best.pt data/trozado_pollo_piezas resultados/v1 --revision data/revision
+
+# Generar el dataset para el próximo entrenamiento con las correcciones aplicadas
+python scripts/preparar_dataset.py data/descargas_roboflow data/trozado_pollo_piezas --revision data/revision
+```
+
+Las imágenes se reconocen por su huella MD5, así que las correcciones siguen valiendo aunque el dataset se regenere. La división en entrenamiento, validación y prueba no cambia: solo desaparecen las imágenes excluidas.
 
 ## Qué se revisa
 

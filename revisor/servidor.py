@@ -9,7 +9,8 @@ originales y las detecciones del modelo, y deja dibujar, mover, cambiar o borrar
 
 Las correcciones NO modifican el dataset. Se guardan aparte:
     data/revision/labels/test/<imagen>.txt   anotaciones corregidas, formato YOLO
-    data/revision/revision.json              estado de cada imagen revisada, conteo y nota
+    data/revision/revision.json              estado de cada imagen: "revisada" (con conteo y nota)
+                                             o "excluida" (con el motivo)
 
 Solo usa la biblioteca estándar de Python.
 """
@@ -81,7 +82,7 @@ class Estado:
             filas.append({
                 "imagen": nombre, "anotadas": len(orig), "modelo": len(dets), "sospechas": sos,
                 "grupo": "sospechosa" if sos else ("diferencia" if dif else "ok"),
-                "revisada": rev.get("estado") == "revisada", "revisadas_piezas": rev.get("piezas"),
+                "estado": rev.get("estado"), "revisadas_piezas": rev.get("piezas"),
             })
         orden = {"sospechosa": 0, "diferencia": 1, "ok": 2}
         filas.sort(key=lambda f: (orden[f["grupo"]], -f["sospechas"], -abs(f["modelo"] - f["anotadas"]), f["imagen"]))
@@ -94,7 +95,7 @@ class Estado:
         return {"imagen": nombre, "clases": self.clases, "umbral": self.umbral,
                 "original": orig, "anotaciones": corr if corr is not None else orig,
                 "corregida": corr is not None, "detecciones": self.detecciones[nombre],
-                "revisada": rev.get("estado") == "revisada", "nota": rev.get("nota", "")}
+                "estado": rev.get("estado"), "nota": rev.get("nota", rev.get("motivo", ""))}
 
     def guardar(self, nombre, anotaciones, nota):
         limpias = []
@@ -115,6 +116,17 @@ class Estado:
             "piezas": len(limpias), "por_clase": por_clase,
             "piezas_originales": len(self.originales(nombre)),
             "nota": str(nota)[:2000], "fecha": datetime.now().isoformat(timespec="seconds"),
+        }
+        self._escribir_revision()
+        return self.revision[nombre]
+
+    def excluir(self, nombre, motivo):
+        """Marca la imagen para quitarla del dataset y de la evaluación (p. ej. un dibujo, o piezas fuera de las 5 clases)."""
+        (self.dir_corr / (Path(nombre).stem + ".txt")).unlink(missing_ok=True)
+        self.revision[nombre] = {
+            "estado": "excluida",
+            "md5": hashlib.md5((self.dir_img / nombre).read_bytes()).hexdigest(),
+            "motivo": str(motivo)[:2000], "fecha": datetime.now().isoformat(timespec="seconds"),
         }
         self._escribir_revision()
         return self.revision[nombre]
@@ -181,6 +193,8 @@ def crear_manejador(estado: Estado):
                 return self._responder(404, {"error": "imagen desconocida"})
             if self.path == "/api/guardar":
                 return self._responder(200, estado.guardar(nombre, datos.get("anotaciones", []), datos.get("nota", "")))
+            if self.path == "/api/excluir":
+                return self._responder(200, estado.excluir(nombre, datos.get("motivo", "")))
             if self.path == "/api/restaurar":
                 estado.restaurar(nombre)
                 return self._responder(200, estado.detalle(nombre))
