@@ -28,7 +28,7 @@ Cada dataset usa sus propios nombres. `scripts/preparar_dataset.py` los traduce 
 | `pierna_entera` (pierna y encuentro sin separar) | `but` | `quater` |
 | se descarta | `incik` | (no tiene) |
 
-- `incik` se descarta porque no corresponde a ninguna de las 5 piezas del proyecto.
+- `incik` se descarta porque no corresponde a ninguna de las 5 piezas del proyecto. Además, desde la versión actual del script se **quitan las 56 imágenes que tienen algún `incik`**: 30 tienen solo `incik` y 26 lo tienen junto a otras piezas. Si se dejaran, el `incik` se vería en la foto sin etiqueta y el modelo aprendería a ignorar una pieza visible. Una clase `otro` para piezas fuera de las 5 queda para cuando haya imágenes de la planta y se sepa qué más pasa por la faja.
 - Los ejemplos de `encuentro` vienen solo de `learndetect` y son, en su mayoría, muslos deshuesados de fotos de stock. Por eso es la clase con menos ejemplos y la que peor se reconoce.
 
 ## Qué hace `scripts/preparar_dataset.py`
@@ -67,7 +67,7 @@ python scripts/preparar_dataset.py data/descargas_roboflow data/trozado_pollo_pi
 - **Validación:** se usa durante el entrenamiento para elegir la mejor época y, después, el umbral de confianza.
 - **Prueba:** el modelo nunca la ve ni se ajusta nada con ella. Los resultados que se reportan salen de aquí.
 
-28 imágenes de prueba no tienen ninguna pieza de las 5 clases: solo tenían `incik`, que se descartó. Sirven para comprobar que el modelo no inventa piezas donde no hay.
+Las cifras de arriba son las del dataset con el que se entrenó el **modelo v1**. En ese dataset, 28 imágenes de prueba y 2 de entrenamiento no tenían ninguna pieza de las 5 clases, porque solo tenían `incik`. Al generar el dataset con la versión actual del script y la opción `--revision data/revision` (ver [revisor.md](revisor.md)), salen las imágenes con `incik` y las excluidas a mano, y se aplican las etiquetas corregidas. Quedan unas 2,758 imágenes de entrenamiento, 375 de validación y 306 de prueba.
 
 ## Formato
 

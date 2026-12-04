@@ -15,7 +15,8 @@ Pasos:
     3. Quita duplicados entre fuentes con hash perceptual: si la misma foto está
        en las dos, queda la de la fuente con mayor prioridad.
     4. Divide por grupos 80/10/10 y escribe data.yaml y un resumen.
-    5. Quita las imágenes que solo tenían piezas de clases descartadas (p. ej. `incik`).
+    5. Quita las imágenes que tienen alguna pieza de una clase descartada (`incik`). Esa pieza
+       se ve en la foto pero no tiene etiqueta, y el modelo aprendería a ignorar piezas visibles.
     6. Con --revision, aplica las correcciones hechas a mano con el revisor de etiquetas
        (revisor/servidor.py): reemplaza las etiquetas corregidas y quita las imágenes excluidas.
        Las imágenes se reconocen por su huella MD5, así que funciona aunque cambien los nombres.
@@ -203,8 +204,8 @@ def main(base: Path, salida: Path, revision: Path = None):
     for k, r in enumerate(quedan):
         s = asignacion[r["grupo"]]
         nombre = f"{r['fuente']}_{k:05d}"     # el nombre se fija antes de quitar nada: no cambia
-        if not r["cajas"] and r["descartadas"]:
-            quitadas["solo clases descartadas"] += 1
+        if r["descartadas"]:
+            quitadas["con piezas de clases descartadas"] += 1
             continue
         if cambios:
             md5 = hashlib.md5(r["img"].read_bytes()).hexdigest()

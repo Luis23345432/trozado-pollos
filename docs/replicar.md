@@ -85,7 +85,7 @@ ala                                 1104     122     131
 pierna_entera                       1488     188     184
 ```
 
-El detalle de cada paso está en [`datos.md`](datos.md).
+Esa tabla es la del dataset del modelo v1. La versión actual del script además quita las imágenes con `incik` y, con `--revision data/revision`, aplica las correcciones hechas a mano; los números cambian según [`datos.md`](datos.md#resultado). El detalle de cada paso también está en ese documento.
 
 ## 3. Subir el dataset a Kaggle
 
