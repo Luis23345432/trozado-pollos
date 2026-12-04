@@ -1,0 +1,33 @@
+{
+ "train": {
+  "_imagenes": 2786,
+  "_fuente:dilo-chicken-parts": 661,
+  "media_pechuga": 809,
+  "pierna": 2663,
+  "ala": 1104,
+  "pierna_entera": 1488,
+  "_fuente:learndetect-chicken-meat": 2125,
+  "encuentro": 529
+ },
+ "val": {
+  "_imagenes": 375,
+  "_fuente:dilo-chicken-parts": 125,
+  "media_pechuga": 62,
+  "pierna": 330,
+  "ala": 122,
+  "pierna_entera": 188,
+  "_fuente:learndetect-chicken-meat": 250,
+  "encuentro": 68
+ },
+ "test": {
+  "_imagenes": 337,
+  "_fuente:dilo-chicken-parts": 121,
+  "media_pechuga": 63,
+  "pierna": 337,
+  "ala": 131,
+  "pierna_entera": 184,
+  "_fuente:learndetect-chicken-meat": 216,
+  "encuentro": 64
+ },
+ "grupos": 887
+}

@@ -1,0 +1,7 @@
+{
+  "title": "Trozado Pollo Piezas",
+  "id": "luislopezchambi/trozado-pollo-piezas",
+  "licenses": [{"name": "CC-BY-4.0"}],
+  "subtitle": "Deteccion de 5 piezas de pollo crudo (formato YOLO)",
+  "description": "Dataset unificado para detectar piezas de trozado de pollo: pierna, encuentro, media_pechuga, ala y pierna_entera. Formato YOLO (cajas), division 80/10/10 por grupos.\n\nFuentes (Roboflow Universe, CC BY 4.0):\n- dilo/chicken-parts v1: https://universe.roboflow.com/dilo/chicken-parts\n- learndetect/chicken-meat v3: https://universe.roboflow.com/learndetect/chicken-meat\n\nClases traducidas: baget/leg -> pierna; thigh -> encuentro; gogus/breast -> media_pechuga; kanat/wing -> ala; but/quater -> pierna_entera. Se descarto incik."
+}

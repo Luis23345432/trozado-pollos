@@ -1,0 +1,30 @@
+# Imágenes y etiquetas del dataset: se regeneran con scripts/ (ver docs/datos.md)
+data/trozado_pollo_piezas/images/
+data/trozado_pollo_piezas/labels/
+data/descargas_roboflow/
+
+# Pesos del modelo: se publican como GitHub Release, no en git
+*.pt
+*.onnx
+
+# Salidas pesadas o temporales del entrenamiento
+runs/
+*.log
+resultados/**/*.mp4
+
+# Credenciales (por si alguna vez se copian aquí)
+.roboflow_key
+access_token
+kaggle.json
+.env
+
+# Python y sistema
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+.DS_Store
+
+# Fotos internas de la planta: solo como referencia local, no se publican
+fotos_planta/

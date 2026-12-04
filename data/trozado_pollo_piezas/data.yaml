@@ -1,0 +1,10 @@
+path: .
+train: images/train
+val: images/val
+test: images/test
+names:
+  0: pierna
+  1: encuentro
+  2: media_pechuga
+  3: ala
+  4: pierna_entera

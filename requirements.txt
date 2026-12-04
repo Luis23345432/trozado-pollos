@@ -1,0 +1,14 @@
+# Preparar el dataset: scripts/descargar_roboflow.py y scripts/preparar_dataset.py
+pillow
+numpy
+imagehash
+pyyaml
+
+# Evaluar el modelo y dibujar las gráficas: scripts/evaluar_modelo.py y scripts/graficas_resultados.py
+# (instala PyTorch; el entrenamiento en sí corre en Kaggle)
+ultralytics>=8.4
+matplotlib
+
+# Subir el dataset y el notebook a Kaggle
+kaggle
+six  # algunas versiones de la CLI de Kaggle lo necesitan y no lo instalan solas
