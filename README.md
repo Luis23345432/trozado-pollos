@@ -90,6 +90,7 @@ Después de unificar las clases y quitar 627 duplicados quedan **3,498 imágenes
 ```
 .
 ├── README.md
+├── LICENSE                        Licencia MIT del código
 ├── requirements.txt
 ├── docs/
 │   ├── replicar.md                Paso a paso para reproducir todo
@@ -128,6 +129,10 @@ Después de unificar las clases y quitar 627 duplicados quedan **3,498 imágenes
 2. Anotar entre 1,500 y 3,000 fotogramas propios, con autoanotación (SAM 2) y corrección manual, y reentrenar partiendo de este modelo.
 3. Validar el conteo en video contra conteos manuales.
 4. Más adelante: segmentación para clasificar por tamaño o calibre y evaluar la estimación de peso.
+
+## Licencia
+
+El código y la documentación están bajo la licencia [MIT](LICENSE). Las imágenes de los datasets conservan su propia licencia, CC BY 4.0, con los créditos de abajo.
 
 ## Créditos de los datos
 
