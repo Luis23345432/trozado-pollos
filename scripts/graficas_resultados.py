@@ -291,6 +291,57 @@ def figura_ejemplos(ev, carpeta_img, salida, n=8, semilla=7):
     print("OK", salida / "08_ejemplos_prueba.jpg")
 
 
+def _iou(a, b):
+    x0, y0, x1, y1 = max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3])
+    inter = max(0.0, x1 - x0) * max(0.0, y1 - y0)
+    union = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter
+    return inter / union if union > 0 else 0.0
+
+
+# Casos revisados a mano: el modelo encuentra piezas reales que el dataset no anotó.
+# (Se dejan fuera las copias de un dibujo de piernas, que también salen como "sin anotar".)
+CASOS_SIN_ANOTAR = ["learndetect-chicken-meat_01084.jpg", "learndetect-chicken-meat_02224.jpg"]
+
+
+def figura_sin_anotar(ev, carpeta_img, salida, conf_min=0.4, iou_max=0.3):
+    """Imágenes donde el modelo ve piezas con confianza >= conf_min y sin ninguna anotación debajo."""
+    if not carpeta_img.exists():
+        print("Sin imágenes de prueba: se omite la figura de piezas sin anotar")
+        return
+    casos = []
+    for info in ev["imagenes_test"]:
+        reales = [r[1:] for r in info["reales"]]
+        sos = [d for d in info["detecciones"] if d[1] >= conf_min and max((_iou(d[2:], g) for g in reales), default=0) < iou_max]
+        if sos and reales:
+            casos.append((max(d[1] for d in sos), info, sos))
+    elegidos = [c for c in casos if c[1]["imagen"] in CASOS_SIN_ANOTAR] or sorted(casos, key=lambda c: -c[0])
+    casos = [c[1:] for c in elegidos[:3]]
+    fig, axs = plt.subplots(1, len(casos), figsize=(5.2 * len(casos), 6.1))
+    for ax, (info, sos) in zip(axs, casos):
+        im = Image.open(carpeta_img / info["imagen"]).convert("RGB")
+        w, h = im.size
+        ax.imshow(im)
+        for c, x0, y0, x1, y1 in info["reales"]:
+            ax.add_patch(Rectangle((x0 * w, y0 * h), (x1 - x0) * w, (y1 - y0) * h, fill=False,
+                                   edgecolor=COLOR_CLASE[CLASES[c]], linewidth=2.5))
+        for c, s, x0, y0, x1, y1 in sos:
+            r = dict(xy=(x0 * w, y0 * h), width=(x1 - x0) * w, height=(y1 - y0) * h, fill=False)
+            ax.add_patch(Rectangle(**r, edgecolor="#191919", linewidth=4.5))
+            ax.add_patch(Rectangle(**r, edgecolor="white", linewidth=2.2, linestyle=(0, (4, 3))))
+            ax.text(x0 * w + 3, y0 * h + 3, f"¿{NOMBRE[CLASES[c]].lower()}? {s:.0%}", color="white", fontsize=10,
+                    va="top", bbox=dict(facecolor="#191919", edgecolor="none", pad=2))
+        ax.set_title(f"Anotadas: {len(info['reales'])} · el modelo ve {len(sos)} más", fontsize=12, loc="left")
+        ax.axis("off")
+    fig.legend(handles=[Patch(facecolor="none", edgecolor=TINTA_2, linewidth=2, label="Anotación original del dataset (color = clase)"),
+                        Patch(facecolor="#191919", edgecolor="white", linestyle="--", label="Detección del modelo sin anotación debajo")],
+               loc="lower center", ncol=2, fontsize=11.5, bbox_to_anchor=(0.5, -0.01))
+    fig.suptitle("Piezas que el modelo encuentra y que el dataset no anotó", x=0.01, ha="left", fontsize=14, fontweight="bold")
+    fig.tight_layout(rect=(0, 0.05, 1, 0.93))
+    fig.savefig(salida / "09_piezas_sin_anotar.jpg", dpi=100, bbox_inches="tight", pil_kwargs={"quality": 85})
+    plt.close(fig)
+    print("OK", salida / "09_piezas_sin_anotar.jpg")
+
+
 def main(resultados: Path, dataset: Path, salida: Path):
     salida.mkdir(parents=True, exist_ok=True)
     ev = json.loads((resultados / "evaluacion.json").read_text())
@@ -302,6 +353,7 @@ def main(resultados: Path, dataset: Path, salida: Path):
     grafica_umbral(ev, salida)
     grafica_confusion(ev, salida)
     figura_ejemplos(ev, dataset / "images" / "test", salida)
+    figura_sin_anotar(ev, dataset / "images" / "test", salida)
 
 
 if __name__ == "__main__":

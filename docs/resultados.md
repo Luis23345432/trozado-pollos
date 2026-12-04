@@ -104,7 +104,11 @@ Cada fila es lo que la pieza **era en realidad** y cada columna es lo que **dijo
 **Cómo se lee:**
 - **Entre clases casi no hay confusión.** La única es `pierna_entera` → `pierna` (8 casos, 4%). Tiene sentido: una pierna entera incluye una pierna.
 - **El problema no es confundir piezas, sino verlas de más o de menos.** Hay 88 detecciones sin pieza real debajo (37 de `pierna` y 29 de `pierna_entera`) y 50 piezas que no se detectaron.
-- **Parte de esas detecciones "de más" no son errores del modelo.** En `learndetect` hay fotos con piezas sin anotar. Por ejemplo, en una imagen con dos piernas enteras y dos medias pechugas, solo están anotadas las piernas: el modelo encuentra bien las pechugas y la evaluación lo cuenta como error. También hay cajas poco precisas. Para saber cuántos errores son reales hay que revisar esas imágenes a mano.
+- **Parte de esas detecciones "de más" no son errores del modelo.** En `learndetect` hay fotos con piezas sin anotar: el modelo las encuentra y la evaluación lo cuenta como error. También hay cajas poco precisas.
+
+![Piezas que el modelo encuentra y que el dataset no anotó](img/09_piezas_sin_anotar.jpg)
+
+Para saber cuántos de estos errores son reales, las imágenes se pueden revisar y corregir a mano con el [revisor de etiquetas](revisor.md).
 
 ## 7. Ejemplos
 
@@ -121,7 +125,7 @@ Seis aciertos, con al menos uno de cada clase, y dos errores. La proporción de 
 | [`resultados/v1/evaluacion.json`](../resultados/v1/evaluacion.json) | Todas las métricas de este documento, el barrido de umbrales y las detecciones en cada imagen de prueba. Lo genera `scripts/evaluar_modelo.py`. |
 | [`resultados/v1/entrenamiento/`](../resultados/v1/entrenamiento) | Lo que deja Ultralytics al entrenar: métricas por época (`results.csv`), sus gráficas, la configuración (`args.yaml`) y la matriz de confusión en validación. |
 | [`resultados/v1/prueba/`](../resultados/v1/prueba) | Evaluación estándar de Ultralytics en prueba: matriz de confusión, curva precisión-exhaustividad y un lote de imágenes con etiquetas reales y predicciones. |
-| `docs/img/` | Las gráficas de este documento. Las dibuja `scripts/graficas_resultados.py` a partir de `evaluacion.json`. |
+| `docs/img/` | Las gráficas y figuras de este documento. Las dibuja `scripts/graficas_resultados.py` a partir de `evaluacion.json`. |
 | Release `v1` | Los pesos del modelo: `best.pt` (PyTorch) y `best.onnx`. |
 
 El entrenamiento corrió en Kaggle con [`notebooks/trozado_pollo_conteo.ipynb`](../notebooks/trozado_pollo_conteo.ipynb). En esa corrida la sección 5 del notebook se quedó sin memoria de GPU: le pasaba todas las imágenes como un solo lote. El entrenamiento y la evaluación de mAP ya habían terminado. El notebook ya está corregido y ahora predice imagen por imagen. Las métricas de conteo de este documento se calcularon después con `scripts/evaluar_modelo.py`, en CPU, sobre el mismo `best.pt`. Ese script también recalcula el mAP, que coincide con el de Kaggle (0.940 / 0.689).

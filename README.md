@@ -101,12 +101,14 @@ Después de unificar las clases y quitar 627 duplicados quedan **3,498 imágenes
 │   ├── datos.md                   Datasets, traducción de clases y división
 │   ├── notebook_conteo.md         Qué hace cada sección del notebook
 │   ├── resultados.md              Resultados explicados con gráficas
+│   ├── revisor.md                 Cómo usar el revisor de etiquetas
 │   └── img/                       Gráficas (generadas por graficas_resultados.py)
 ├── scripts/
 │   ├── descargar_roboflow.py      1. Descarga los datasets públicos
 │   ├── preparar_dataset.py        2. Unifica clases, quita duplicados y divide
 │   ├── evaluar_modelo.py          3. Mide detección y conteo de un modelo entrenado
 │   └── graficas_resultados.py     4. Dibuja las gráficas de resultados
+├── revisor/                       Interfaz web local para revisar y corregir etiquetas
 ├── notebooks/
 │   ├── trozado_pollo_conteo.ipynb Entrenamiento y evaluación en Kaggle; conteo en video
 │   └── kernel-metadata.json       Configuración del notebook en Kaggle (GPU, dataset)
@@ -123,7 +125,7 @@ Después de unificar las clases y quitar 627 duplicados quedan **3,498 imágenes
 
 - **Ninguna imagen es de la planta.** Las fotos públicas son de mesas, tablas y bandejas, con buena luz y pocas piezas. En la faja habrá piezas amontonadas, manos de operarios y otra iluminación.
 - **`encuentro` es la clase más débil:** sus ejemplos son muslos deshuesados de fotos de stock.
-- **Las etiquetas públicas tienen errores:** piezas sin anotar y cajas poco precisas. Parte del "conteo de más" es en realidad el modelo encontrando piezas que nadie anotó.
+- **Las etiquetas públicas tienen errores:** piezas sin anotar y cajas poco precisas. Parte del "conteo de más" es en realidad el modelo encontrando piezas que nadie anotó ([ver ejemplos](docs/revisor.md#por-qué-hace-falta)). Para corregirlas a mano está el **[revisor de etiquetas](docs/revisor.md)**: `python revisor/servidor.py`.
 - **El conteo en video aún no se probó** porque no hay video de la faja.
 - **El modelo detecta cajas, no contornos.** Para clasificar por tamaño o estimar peso hará falta segmentación.
 

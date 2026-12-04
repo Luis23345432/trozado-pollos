@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Revisor de etiquetas · Trozado de pollo</title>
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <header class="barra">
+    <div class="marca">
+      <strong>Revisor de etiquetas</strong>
+      <span class="sutil">Conjunto de prueba</span>
+    </div>
+    <div class="progreso" title="Imágenes revisadas">
+      <div class="progreso-pista"><div class="progreso-relleno" id="progreso-relleno"></div></div>
+      <span id="progreso-texto" class="sutil">0 revisadas</span>
+    </div>
+    <button class="boton-fantasma" id="btn-ayuda" title="Atajos de teclado (?)">Atajos <kbd>?</kbd></button>
+  </header>
+
+  <main class="principal">
+    <!-- Lista de imágenes -->
+    <aside class="lista">
+      <div class="filtros" role="tablist">
+        <button class="filtro activo" data-filtro="sospechosa" title="El modelo ve piezas donde no hay anotación">Faltantes <span class="cuenta" id="cuenta-sospechosa"></span></button>
+        <button class="filtro" data-filtro="diferencia" title="El conteo del modelo no coincide con las anotaciones">Diferencia <span class="cuenta" id="cuenta-diferencia"></span></button>
+        <button class="filtro" data-filtro="todas">Todas <span class="cuenta" id="cuenta-todas"></span></button>
+      </div>
+      <ol class="items" id="items"></ol>
+    </aside>
+
+    <!-- Imagen -->
+    <section class="lienzo-zona">
+      <div class="lienzo-cabecera">
+        <div>
+          <div class="nombre" id="nombre-imagen">—</div>
+          <div class="sutil" id="posicion">—</div>
+        </div>
+        <div class="interruptores">
+          <label class="interruptor"><input type="checkbox" id="ver-modelo" checked><span></span>Detecciones del modelo <kbd>M</kbd></label>
+          <label class="interruptor"><input type="checkbox" id="ver-original"><span></span>Anotación original <kbd>O</kbd></label>
+        </div>
+      </div>
+      <div class="lienzo-marco" id="marco">
+        <canvas id="lienzo"></canvas>
+        <div class="flotante oculto" id="flotante">
+          <span id="flotante-texto"></span>
+          <button class="boton-mini primario" id="flotante-agregar">Agregar <kbd>A</kbd></button>
+        </div>
+      </div>
+      <div class="leyenda">
+        <span><i class="muestra solida"></i>Tu anotación</span>
+        <span><i class="muestra punteada"></i>Posible pieza sin anotar (modelo)</span>
+        <span class="sutil">Arrastra sobre la imagen para dibujar un recuadro con la clase activa.</span>
+      </div>
+    </section>
+
+    <!-- Panel derecho -->
+    <aside class="panel">
+      <section class="tarjeta">
+        <h2>Clase activa</h2>
+        <div class="clases" id="clases"></div>
+        <p class="ayuda" id="ayuda-clase">Elige con <kbd>1</kbd>–<kbd>5</kbd>. Con un recuadro seleccionado, le cambia la clase.</p>
+      </section>
+
+      <section class="tarjeta">
+        <h2>Conteo</h2>
+        <table class="conteo">
+          <thead><tr><th></th><th title="Anotación original del dataset">Dataset</th><th title="Detecciones del modelo">Modelo</th><th title="Tus recuadros">Tú</th></tr></thead>
+          <tbody id="conteo"></tbody>
+          <tfoot id="conteo-total"></tfoot>
+        </table>
+      </section>
+
+      <section class="tarjeta" id="tarjeta-sospechas">
+        <div class="titulo-fila">
+          <h2>Posibles faltantes</h2>
+          <button class="boton-mini" id="agregar-todas">Agregar todas</button>
+        </div>
+        <ul class="sospechas" id="sospechas"></ul>
+        <p class="ayuda" id="sin-sospechas">No hay detecciones del modelo fuera de tus recuadros.</p>
+      </section>
+
+      <section class="tarjeta">
+        <h2>Nota</h2>
+        <textarea id="nota" rows="2" placeholder="Opcional: p. ej. «es un dibujo», «pieza cortada en el borde»…"></textarea>
+      </section>
+
+      <div class="acciones">
+        <button class="boton-primario" id="btn-guardar">Guardar y siguiente <kbd>Enter</kbd></button>
+        <button class="boton-enlace" id="btn-restaurar" title="Borra tu corrección de esta imagen">Restaurar anotación original</button>
+      </div>
+      <div class="estado-guardado sutil" id="estado-guardado"></div>
+    </aside>
+  </main>
+
+  <!-- Atajos -->
+  <div class="modal oculto" id="modal-ayuda" role="dialog" aria-modal="true" aria-labelledby="titulo-ayuda">
+    <div class="modal-caja">
+      <h2 id="titulo-ayuda">Atajos de teclado</h2>
+      <dl class="atajos">
+        <dt><kbd>Arrastrar</kbd></dt><dd>Dibujar un recuadro nuevo con la clase activa</dd>
+        <dt><kbd>Clic</kbd></dt><dd>Seleccionar un recuadro (luego arrastra para moverlo o tira de sus esquinas)</dd>
+        <dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>Clase activa, o cambiar la clase del recuadro seleccionado</dd>
+        <dt><kbd>Supr</kbd> <kbd>⌫</kbd></dt><dd>Borrar el recuadro seleccionado</dd>
+        <dt><kbd>A</kbd></dt><dd>Agregar la detección del modelo seleccionada como anotación</dd>
+        <dt><kbd>M</kbd> / <kbd>O</kbd></dt><dd>Mostrar u ocultar detecciones del modelo / anotación original</dd>
+        <dt><kbd>⌘Z</kbd> <kbd>Ctrl Z</kbd></dt><dd>Deshacer</dd>
+        <dt><kbd>Enter</kbd></dt><dd>Guardar y pasar a la siguiente imagen</dd>
+        <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Imagen anterior / siguiente</dd>
+        <dt><kbd>Esc</kbd></dt><dd>Quitar la selección o cerrar esta ventana</dd>
+      </dl>
+      <button class="boton-primario" id="cerrar-ayuda">Entendido</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
