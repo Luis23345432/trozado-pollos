@@ -4,25 +4,23 @@ Esta guía lleva de cero a un modelo entrenado y evaluado, con las mismas gráfi
 
 ## Resumen del flujo
 
-```
- Roboflow Universe                 tu computadora                         Kaggle (GPU gratis)
-┌──────────────────┐   1    ┌──────────────────────────┐   3     ┌──────────────────────────────┐
-│ dilo/chicken-    │ ─────▶ │ descargar_roboflow.py    │         │ dataset privado              │
-│   parts v1       │        │          │               │ ──────▶ │ trozado-pollo-piezas         │
-│ learndetect/     │        │          ▼  2            │         │          │                   │
-│   chicken-meat v3│        │ preparar_dataset.py      │         │          ▼  4                │
-└──────────────────┘        │  (5 clases, sin          │         │ notebook trozado_pollo_conteo│
-                            │   duplicados, 80/10/10)  │         │  entrena YOLO26s (~75 min)   │
-                            │                          │   5     │          │                   │
-                            │ resultados/vN/ ◀──────── │ ◀────── │ best.pt, curvas, métricas    │
-                            │          │               │         └──────────────────────────────┘
-                            │          ▼  6            │
-                            │ evaluar_modelo.py        │  conteo, precisión, confusión
-                            │ graficas_resultados.py   │  gráficas en docs/img/
-                            │          │  7            │
-                            │          ▼               │
-                            │ GitHub Release vN        │  best.pt y best.onnx
-                            └──────────────────────────┘
+```mermaid
+flowchart LR
+    subgraph PC1 ["Tu computadora"]
+        direction TB
+        A["1. descargar_roboflow.py"] --> B["2. preparar_dataset.py"]
+    end
+    subgraph KG ["Kaggle, GPU gratis"]
+        direction TB
+        C["3. Dataset privado"] --> D["4. Notebook<br/>entrena YOLO26s"]
+    end
+    subgraph PC3 ["Tu computadora"]
+        direction TB
+        E["5. resultados/vN/"] --> F["6. evaluar_modelo.py<br/>graficas_resultados.py"]
+        F --> G["7. GitHub Release"]
+    end
+    B --> C
+    D --> E
 ```
 
 El entrenamiento corre en Kaggle para no depender de una GPU propia ni de los límites de Colab. Kaggle da unas 30 horas semanales de GPU gratis.

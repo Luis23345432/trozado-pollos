@@ -63,10 +63,14 @@ print(Counter(model.names[int(c)] for c in r.boxes.cls))
 
 ## Cómo funciona
 
-```
-Roboflow ──▶ descargar_roboflow.py ──▶ preparar_dataset.py ──▶ Kaggle (GPU): notebook entrena YOLO26s
-                                                                         │
-           docs/img/ ◀── graficas_resultados.py ◀── evaluar_modelo.py ◀──┘ best.pt ──▶ GitHub Release
+```mermaid
+flowchart LR
+    A["Roboflow Universe<br/>2 datasets públicos"] --> B["descargar_roboflow.py"]
+    B --> C["preparar_dataset.py<br/>5 clases, 80/10/10"]
+    C --> D["Kaggle, GPU T4<br/>entrena YOLO26s"]
+    D --> E["evaluar_modelo.py<br/>mide el conteo"]
+    E --> F["graficas_resultados.py<br/>gráficas en docs/img"]
+    D --> G["GitHub Release<br/>best.pt y best.onnx"]
 ```
 
 1. **Datos:** dos datasets públicos de Roboflow Universe se unifican en 5 clases, sin duplicados ni fugas entre entrenamiento y prueba. → [docs/datos.md](docs/datos.md)
@@ -125,7 +129,7 @@ Después de unificar las clases y quitar 627 duplicados quedan **3,498 imágenes
 
 ## Próximos pasos
 
-1. Grabar 1 o 2 minutos de video cenital de la faja y tomar fotos para anotar.
+1. Grabar video cenital de la faja y tomar fotos para anotar.
 2. Anotar entre 1,500 y 3,000 fotogramas propios, con autoanotación (SAM 2) y corrección manual, y reentrenar partiendo de este modelo.
 3. Validar el conteo en video contra conteos manuales.
 4. Más adelante: segmentación para clasificar por tamaño o calibre y evaluar la estimación de peso.
