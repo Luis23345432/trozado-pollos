@@ -14,6 +14,8 @@ Detector de objetos (YOLO) que **cuenta piezas de pollo crudo** en una imagen o 
 
 **Estado:** el primer modelo (v1) está entrenado solo con imágenes públicas. El siguiente paso es grabar video de la faja real, anotarlo y reentrenar. La clasificación por tamaño y la estimación de peso quedan para una etapa posterior.
 
+**Proyecto relacionado:** la aplicación web que usa este modelo en la faja (video en vivo, conteo por batch, histórico y envío a SAP) está en **[trozado-pollos-plataforma](https://github.com/Luis23345432/trozado-pollos-plataforma)**, un repositorio privado. Este repo cubre solo los datos, el entrenamiento y la evaluación del modelo.
+
 ## Resultados del modelo v1
 
 Medidos en imágenes de prueba que el modelo nunca vio. La segunda columna usa las etiquetas **corregidas a mano** con el [revisor](docs/revisor.md): se agregaron piezas que el dataset no había anotado y se quitaron dibujos e imágenes con piezas fuera de las 5 clases.
@@ -77,7 +79,7 @@ flowchart LR
 1. **Datos:** dos datasets públicos de Roboflow Universe se unifican en 5 clases, sin duplicados ni fugas entre entrenamiento y prueba. → [docs/datos.md](docs/datos.md)
 2. **Entrenamiento:** un notebook en Kaggle (GPU T4 gratuita) ajusta YOLO26s durante 100 épocas, unos 75 minutos. → [docs/notebook_conteo.md](docs/notebook_conteo.md)
 3. **Evaluación:** se elige el umbral de confianza en validación y se mide el conteo en prueba. → [docs/resultados.md](docs/resultados.md)
-4. **Video:** para la faja, cada pieza se sigue con ByteTrack y se cuenta una vez al cruzar una línea virtual. Está listo en el notebook, pero falta probarlo con video real.
+4. **Video:** para la faja, cada pieza se sigue con ByteTrack y se cuenta una vez al cruzar una línea virtual. Está en el notebook y en el servicio de visión de la plataforma, probado con una faja simulada; falta probarlo con video real.
 
 Paso a paso para replicarlo todo desde cero: **[docs/replicar.md](docs/replicar.md)**
 
@@ -114,10 +116,12 @@ Después de unificar las clases y quitar 627 duplicados quedan **3,498 imágenes
 │   ├── trozado_pollo_conteo.ipynb Entrenamiento y evaluación en Kaggle; conteo en video
 │   └── kernel-metadata.json       Configuración del notebook en Kaggle (GPU, dataset)
 ├── data/
-│   └── trozado_pollo_piezas/      data.yaml y resumen.json (las imágenes no se suben)
+│   ├── trozado_pollo_piezas/      data.yaml, resumen.json y dataset-metadata.json (las imágenes no se suben)
+│   └── revision/                  Correcciones hechas a mano con el revisor: revision.json y labels/ corregidas
 └── resultados/
     └── v1/
-        ├── evaluacion.json        Todas las métricas del modelo v1
+        ├── evaluacion.json        Todas las métricas del modelo v1 con las etiquetas originales
+        ├── evaluacion_revisada.json  Las mismas métricas con las etiquetas corregidas
         ├── entrenamiento/         Métricas por época y gráficas de Ultralytics
         └── prueba/                Evaluación de Ultralytics en el conjunto de prueba
 ```

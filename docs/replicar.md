@@ -37,8 +37,8 @@ El entrenamiento corre en Kaggle para no depender de una GPU propia ni de los l√
 Clona el repo y crea un entorno virtual:
 
 ```bash
-git clone <url-del-repo>
-cd <carpeta-del-repo>
+git clone https://github.com/Luis23345432/trozado-pollos.git
+cd trozado-pollos
 python -m venv .venv
 source .venv/bin/activate        # En Windows: .venv\Scripts\activate
 pip install -r requirements.txt
